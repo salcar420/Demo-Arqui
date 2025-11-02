@@ -1,0 +1,46 @@
+services:
+  pg:
+    image: postgres:16
+    container_name: cqrs-erp-demo-pg
+    environment:
+      POSTGRES_USER: erp
+      POSTGRES_PASSWORD: erp
+      POSTGRES_DB: erp
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  command-api:
+    image: node:20
+    working_dir: /app
+    volumes: [ "./command-api:/app" ]
+    command: sh -c "npm i && node index.js"
+    environment:
+      DATABASE_URL: postgres://erp:erp@pg:5432/erp
+    depends_on: [ pg ]
+    ports: [ "3001:3001" ]
+
+  projector:
+    image: node:20
+    working_dir: /app
+    volumes: [ "./projector:/app" ]
+    command: sh -c "npm i && node index.js"
+    environment:
+      DATABASE_URL: postgres://erp:erp@pg:5432/erp
+      POLL_MS: "1000"
+    depends_on: [ pg ]
+
+  query-api:
+    image: node:20
+    working_dir: /app
+    volumes: [ "./query-api:/app" ]
+    command: sh -c "npm i && node index.js"
+    environment:
+      DATABASE_URL: postgres://erp:erp@pg:5432/erp
+    depends_on: [ pg ]
+    ports: [ "3002:3002" ]
+
+volumes:
+  pgdata:
